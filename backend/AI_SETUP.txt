@@ -1,0 +1,10 @@
+CẤU HÌNH TRỢ LÝ AI
+Thêm vào backend/.env trên máy chủ (không đưa khóa lên frontend hoặc gửi qua chat):
+AI_API_KEY=khóa dịch vụ AI của bạn
+AI_MODEL=gpt-4.1-mini
+Tùy chọn AI_API_URL cho endpoint chat completions tương thích; mặc định https://api.openai.com/v1/chat/completions.
+Hỗ trợ OPENAI_API_KEY nếu đã có.
+Khởi động lại backend sau khi thiết lập. Sử dụng API có thể phát sinh phí từ nhà cung cấp.
+Giao diện có nhắc dữ liệu câu hỏi sẽ được gửi đến AI; không nhập thông tin nhạy cảm.
+Trợ lý chỉ đọc tối đa 60 phòng công khai mới nhất, trả lời theo từng câu hỏi độc lập, không tự đặt lịch/chuyển tiền/xác nhận cọc.
+Chưa kiểm thử câu trả lời thật với nhà cung cấp. Cần đánh giá chất lượng và kiểm soát hạn mức trước khi đưa online.

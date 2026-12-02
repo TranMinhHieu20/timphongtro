@@ -1,3 +1,8 @@
+import User from '../modules/User.js';
+import {publicProfile} from '../lib/publisherProfile.js';
+import {PUBLIC_FILTER,isPublished,publicRoom} from '../lib/platformPolicy.js';
+import {matchesMediaCode} from '../lib/importMedia.js';
+import {roomDetails} from '../lib/roomDetails.js';
 import Room from "../modules/Room.js";
 import { resolveRoomUpdate } from "../lib/roomFinancials.js";
 import { parseZaloText, parsePriceValue } from "../lib/zaloParser.js";
@@ -45,14 +50,7 @@ const getCellValue = (row, variations) => {
  * Public see: displayId, price, address, cashbackAmount, status, images, description, availability, roomNumber.
  * Admin see: All + code, commissionRate, totalCommission, netProfit, ownerInfo.
  */
-const ADMIN_FIELDS = ["code", "commissionRate", "totalCommission", "netProfit", "commissionRaw", "ownerInfo"];
-const toPublicRoom = (room, isAdmin) => {
-    const obj = room.toObject ? room.toObject() : { ...room };
-    if (!isAdmin) {
-        ADMIN_FIELDS.forEach((f) => delete obj[f]);
-    }
-    return obj;
-};
+const toPublicRoom = publicRoom;
 
 // ─── Controllers ──────────────────────────────────────────────────────────────
 
@@ -60,9 +58,11 @@ const toPublicRoom = (room, isAdmin) => {
 export const getAllRooms = async (req, res) => {
     try {
         const admin = req.user?.role === "admin";
-        const { district, minPrice, maxPrice, sortBy, lat, lng, q } = req.query;
+        const { district, city, roomType, minPrice, maxPrice, sortBy, lat, lng, q } = req.query;
 
-        const filter = {};
+        const filter = admin ? {} : {...PUBLIC_FILTER};
+        if(city)filter.city=String(city);
+        if(roomType)filter.roomType=String(roomType);
         if (district) filter.address = { $regex: district, $options: "i" };
         if (minPrice || maxPrice) {
             filter.price = {};
@@ -84,6 +84,8 @@ export const getAllRooms = async (req, res) => {
 
         // 1. Logic for Nearest (Spatial Search)
         if (sortBy === "nearest" && lat && lng) {
+            if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lng))||Math.abs(Number(lat))>90||Math.abs(Number(lng))>180)return res.status(400).json({message:'Tọa độ không hợp lệ'});
+            filter.locationVerified=true;
             filter.location = {
                 $near: {
                     $geometry: {
@@ -118,8 +120,8 @@ export const getRoomById = async (req, res) => {
     try {
         const admin = req.user?.role === "admin";
         const room = await Room.findById(req.params.id);
-        if (!room) return res.status(404).json({ message: "Không tìm thấy phòng" });
-        res.status(200).json(toPublicRoom(room, admin));
+        if (!room || (!admin&&!isPublished(room))) return res.status(404).json({ message: "Không tìm thấy phòng" });
+        const output=toPublicRoom(room,admin);if(room.landlordId){const publisher=await User.findById(room.landlordId).select('publisherProfile');output.publisherContact=publicProfile(publisher?.publisherProfile);}res.status(200).json(output);
     } catch (error) {
         console.error("Error in getRoomById:", error.message);
         res.status(500).json({ message: "Internal server error" });
@@ -133,6 +135,7 @@ export const searchRooms = async (req, res) => {
         const admin = req.user?.role === "admin";
 
         const rooms = await Room.find({
+            ...(admin?{}:PUBLIC_FILTER),
             $or: [
                 { address: { $regex: query, $options: "i" } },
                 { displayId: { $regex: query, $options: "i" } },
@@ -225,6 +228,7 @@ export const importZaloRoom = async (req, res) => {
 
         const finalData = {
             ...roomData,
+            ...roomDetails(manualData),
             images: images.length > 0 ? images : roomData.images,
             videoUrl: videoUrl || roomData.videoUrl,
             displayId: await generateDisplayId()
@@ -257,10 +261,16 @@ export const importExcelRooms = async (req, res) => {
         const workbook = xlsx.read(excelFile.buffer, { type: "buffer" });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
         const data = xlsx.utils.sheet_to_json(sheet);
+        if(!data.length)return res.status(400).json({message:'Sheet đầu tiên không có dữ liệu phòng.'});
+        if(data.length>500)return res.status(400).json({message:'Mỗi lần chỉ nhập tối đa 500 phòng.'});
+        const dryRun=req.body?.preview==='true';
+        const preview=[];
+        const seen=new Set();
+        const existingCodes=new Set((await Room.find().select('code roomNumber')).map(r=>String(r.code).trim().toLowerCase()+'|'+String(r.roomNumber||'').trim().toLowerCase()));
 
         const results = { success: 0, failed: 0, errors: [] };
 
-        for (const row of data) {
+        for (const [index,row] of data.entries()) {
             try {
                 // ─ Required fields
                 // const  commissionRaw = getCellValue(row, ['Hoa hồng', 'Hoa hong']);
@@ -276,6 +286,9 @@ export const importExcelRooms = async (req, res) => {
                     throw new Error(`Thiếu: ${missing.join(", ")} — mã: ${code || "?"}`);
                 }
 
+                const key=String(code).trim().toLowerCase()+'|'+String(getCellValue(row,['Phòng','Room','Số phòng'])||'').trim().toLowerCase();
+                if(seen.has(key)||existingCodes.has(key))throw new Error('Trùng mã và số phòng đã tồn tại hoặc trong file: '+code);
+                seen.add(key);
                 const price = parsePriceValue(priceRaw);
                 if (!Number.isFinite(price) || price <= 0) {
                     throw new Error(`Giá không hợp lệ cho mã ${code}: "${priceRaw}"`);
@@ -323,14 +336,17 @@ export const importExcelRooms = async (req, res) => {
                     videoUrl: null
                 };
 
+                const area=getCellValue(row,['Diện tích','Area']);
+                const amenities=getCellValue(row,['Tiện ích','Amenities']);
+                Object.assign(roomData,roomDetails({...(area!==undefined?{area}:{}),...(amenities!==undefined?{amenities}:{})}));
+                if(dryRun){preview.push({row:index+2,code:roomData.code,address:roomData.address,price,status:roomData.status,valid:true});results.success++;continue;}
                 // ─ Match images to this room
                 let matchingImages = [];
                 if (data.length === 1) {
                     matchingImages = [...imageFiles];
                 } else {
-                    const norm = roomData.code.toLowerCase().replace(/\s+/g, "");
                     matchingImages = imageFiles.filter((f) =>
-                        f.originalname.toLowerCase().includes(norm)
+                        matchesMediaCode(f.originalname,roomData.code)
                     );
                 }
 
@@ -353,15 +369,17 @@ export const importExcelRooms = async (req, res) => {
 
                 roomData.displayId = await generateDisplayId();
 
-                await new Room(roomData).save();
+                const importedRoom=await new Room(roomData).save();
+                io.emit('newRoomCreated',toPublicRoom(importedRoom,false));
                 results.success++;
             } catch (err) {
                 results.failed++;
-                results.errors.push(err.message);
+                results.errors.push('Dòng '+(index+2)+': '+err.message);
+                if(dryRun)preview.push({row:index+2,code:String(getCellValue(row,['Mã','Code','Ma','Mã phòng'])||''),valid:false,error:err.message});
             }
         }
 
-        res.status(200).json({ message: "Excel import hoàn tất", results });
+        res.status(200).json({ message: dryRun ? "Đã kiểm tra, chưa lưu dữ liệu" : "Excel import hoàn tất", results, preview });
     } catch (error) {
         console.error("Error in importExcelRooms:", error.message);
         res.status(500).json({ message: "Internal server error" });
@@ -375,11 +393,11 @@ export const updateRoomStatus = async (req, res) => {
         if (!["available", "rented", "coming-soon"].includes(status)) {
             return res.status(400).json({ message: "Status không hợp lệ" });
         }
-        const room = await Room.findByIdAndUpdate(req.params.id, { status }, { new: true });
+        const room = await Room.findByIdAndUpdate(req.params.id, { status, availabilityCheckedAt:new Date() }, { new: true });
         if (!room) return res.status(404).json({ message: "Không tìm thấy phòng" });
         
         // Emit realtime event
-        io.emit('roomUpdated', toPublicRoom(room, false));
+        if(isPublished(room))io.emit('roomUpdated', toPublicRoom(room, false));else io.emit('roomDeleted',String(room._id));
 
         res.status(200).json({ message: "Cập nhật thành công", room });
     } catch (error) {
@@ -398,7 +416,7 @@ export const updateRoom = async (req, res) => {
         if (!room) return res.status(404).json({ message: "Không tìm thấy phòng" });
 
         // Emit realtime event
-        io.emit('roomUpdated', toPublicRoom(room, false));
+        if(isPublished(room))io.emit('roomUpdated', toPublicRoom(room, false));else io.emit('roomDeleted',String(room._id));
 
         res.status(200).json({ message: "Cập nhật thành công", room });
     } catch (error) {

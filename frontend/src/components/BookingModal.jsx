@@ -134,7 +134,7 @@ const BookingModal = ({ isOpen, onClose, room, initialTab = 'viewing', onSuccess
           ? `${viewingDate} • ${getSlotLabel(timeSlot)} (${viewingMethod === 'direct' ? 'Xem trực tiếp' : 'Video call 1-1'})`
           : `Giữ chỗ phòng • Dự kiến dọn vào: ${moveInDate}`,
         viewingDate,
-        timeSlot: timeSlot === 'custom' ? customTime : getSlotLabel(timeSlot),
+        timeSlot: timeSlot === 'custom' ? customTime : timeSlot,
         viewingMethod,
         peopleCount,
         hasPet,
@@ -173,16 +173,18 @@ const BookingModal = ({ isOpen, onClose, room, initialTab = 'viewing', onSuccess
   const createGoogleCalendarUrl = () => {
     if (!viewingDate) return '#';
     const dateFormatted = viewingDate.replace(/-/g, '');
+    let endDateFormatted = dateFormatted;
     let startTime = '090000';
     let endTime = '100000';
     if (timeSlot === 'afternoon') { startTime = '140000'; endTime = '150000'; }
     if (timeSlot === 'evening') { startTime = '183000'; endTime = '193000'; }
 
-    const title = `[Hẹn Xem Phòng] ${room.code || room.displayId} - timphongonline.com`;
+    if(timeSlot==='custom' && /^([01]\d|2[0-3]):[0-5]\d$/.test(customTime)){startTime=customTime.replace(':','')+'00';const minutes=Number(customTime.slice(0,2))*60+Number(customTime.slice(3))+30;if(minutes>=1440){const next=new Date(viewingDate+'T00:00:00Z');next.setUTCDate(next.getUTCDate()+1);endDateFormatted=next.toISOString().slice(0,10).replace(/-/g,'');}endTime=String(Math.floor((minutes%1440)/60)).padStart(2,'0')+String(minutes%60).padStart(2,'0')+'00';}
+    const title = `[Đề nghị xem phòng - chờ xác nhận] ${room.code || room.displayId} - timphongonline.com`;
     const details = `Lịch hẹn xem phòng trọ: ${room.address}\nGiá thuê: ${formatCurrency(room.price)}/tháng\nSĐT khách: ${customerPhone}\nHình thức: ${viewingMethod === 'direct' ? 'Xem trực tiếp tại phòng' : 'Video call trực tiếp'}\nHỗ trợ viên liên hệ qua Zalo.`;
     const location = room.address || 'Hà Nội';
 
-    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dateFormatted}T${startTime}/${dateFormatted}T${endTime}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(location)}`;
+    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${dateFormatted}T${startTime}/${endDateFormatted}T${endTime}&ctz=Asia%2FHo_Chi_Minh&details=${encodeURIComponent(details)}&location=${encodeURIComponent(location)}`;
   };
 
   return (

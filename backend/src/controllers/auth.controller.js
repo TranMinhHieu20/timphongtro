@@ -63,7 +63,7 @@ export const loginUser  = async (req, res)=>{
             _id: user._id, 
             username: user.username,
             email: user.email,
-            role: user.role,
+            role: user.role, workRoles: user.workRoles||[],
             avatar: user.avatar,
             favorites: user.favorites || []
         }})

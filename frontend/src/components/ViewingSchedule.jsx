@@ -1,0 +1,7 @@
+import {useState} from 'react';
+import {Link} from 'react-router-dom';
+export default function ViewingSchedule({leads}) {
+ const [date,setDate]=useState(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()));
+ const active=leads.filter(l=>l.type==='viewing'&&l.viewingDate===date&&!['cancelled','completed','contracted'].includes(l.status)).sort((a,b)=>String(a.timeSlot).localeCompare(String(b.timeSlot)));
+ return <section className="discovery-panel"><h2>Lịch xem phòng theo ngày</h2><label>Ngày xem<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label><p>{leads.filter(l=>l.status==='pending').length} yêu cầu chờ xử lý · {active.length} lịch trong ngày</p><div className="schedule-list">{active.map(l=>{const conflict=l.status==='confirmed'&&active.some(x=>x._id!==l._id&&x.roomId?._id===l.roomId?._id&&x.timeSlot===l.timeSlot&&x.status==='confirmed');return <article key={l._id}><strong>{l.timeSlot==='morning'?'Buổi sáng':l.timeSlot==='afternoon'?'Buổi chiều':l.timeSlot==='evening'?'Buổi tối':l.timeSlot}</strong><span>{l.customerName} · {l.customerPhone}</span><Link to={`/room/${l.roomId?._id}`}>{l.roomId?.displayId} · {l.roomId?.address||'Phòng đã xóa'}</Link><small>{l.status==='confirmed'?'Đã xác nhận':'Chưa chốt lịch'}{conflict?' · Có lịch trùng cần kiểm tra':''}</small></article>;})}{!active.length&&<p>Chưa có lịch xem trong ngày này.</p>}</div></section>;
+}

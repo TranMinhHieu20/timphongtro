@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {verifiedPoint,distanceKm,feeSummary,readSaved,matchesSaved,roomStatus} from '../src/services/discovery.js';
+import {progressFor} from '../src/services/bookingStatus.js';
+test('legacy default coordinates never qualify for radius search',()=>{assert.equal(verifiedPoint({location:{coordinates:[105.8342,21.0278]}}),null);assert.deepEqual(verifiedPoint({locationVerified:true,location:{coordinates:[105.8,21]}}),[105.8,21]);assert.equal(verifiedPoint({locationVerified:true,location:{coordinates:[200,21]}}),null);});
+test('distance is symmetric and known one-degree distance is about 111 km',()=>{assert.equal(distanceKm([105,21],[105,21]),0);assert.ok(Math.abs(distanceKm([0,0],[0,1])-111.195)<.01);assert.equal(distanceKm([1,2],[3,4]),distanceKm([3,4],[1,2]));});
+test('saved searches ignore rented rooms and respect budget and district',()=>{const s={query:'ban cong',district:'Cầu Giấy',min:0,max:3000000};const r={address:'Cầu Giấy',amenities:['Ban công'],price:2900000,status:'available'};assert.equal(matchesSaved(r,s),true);assert.equal(matchesSaved({...r,status:'rented'},s),false);assert.equal(matchesSaved({...r,price:3100000},s),false);});
+test('corrupted browser storage is harmless',()=>{assert.deepEqual(readSaved({getItem:()=>'{broken'}),[]);assert.deepEqual(readSaved({getItem:()=>JSON.stringify([{id:'x',query:'',district:'',min:0,max:5,seen:null}])}),[]);});
+test('fee totals only include known monthly fixed fees and coming-soon is distinct',()=>{assert.deepEqual(feeSummary({price:3000000,fees:{services:100000,parking:0,electricityRate:4000}}),{base:3100000,known:2});assert.equal(roomStatus({status:'coming-soon'}),'Sắp trống');});
+test('viewed stage is represented in viewing progress only',()=>{assert.equal(progressFor({type:'viewing',status:'viewed'}).index,3);assert.equal(progressFor({type:'reservation',status:'confirmed'}).index,2);});

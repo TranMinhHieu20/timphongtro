@@ -1,5 +1,9 @@
+import {slotLabel} from '../services/bookingStatus';
+import LeadActions from '../components/LeadActions';
+import ViewingSchedule from '../components/ViewingSchedule';
+import BookingHistory from '../components/BookingHistory';
 import React, { useState, useEffect } from 'react';
-import { leadService } from '../services/api';
+import { leadService,SOCKET_URL } from '../services/api';
 import { 
   Clock, Phone, Home, MessageSquare, CheckCircle, XCircle, AlertCircle, 
   Loader2, Calendar, Trash2, ExternalLink, User, Mail, Sparkles, 
@@ -41,9 +45,8 @@ const AdminLeads = () => {
         fetchLeads();
 
         // Realtime refresh
-        const socketUrl = import.meta.env.MODE === 'development' ? "http://localhost:3000" : window.location.origin;
-        const socket = io(socketUrl, {
-            query: { userId: currentUser?._id }
+        const socketUrl = SOCKET_URL;
+        const socket = io(socketUrl, { withCredentials: true, query: { userId: currentUser?._id }
         });
 
         socket.on('leadCountUpdate', () => {
@@ -55,11 +58,11 @@ const AdminLeads = () => {
 
     const handleStatusUpdate = async (id, status) => {
         try {
-            await leadService.updateStatus(id, status);
-            setLeads(prev => prev.map(l => l._id === id ? { ...l, status } : l));
+            const res=await leadService.updateStatus(id,status);
+            setLeads(prev=>prev.map(l=>l._id===id?res.data.lead:l));
         } catch (error) {
             console.error("Error updating lead status:", error);
-            alert("Lỗi khi cập nhật trạng thái");
+            alert(error.response?.data?.message||"Lỗi khi cập nhật trạng thái");
         }
     };
 
@@ -96,7 +99,8 @@ const AdminLeads = () => {
     const statusBadges = {
         pending: { label: 'Đang chờ', color: 'bg-rose-500/10 text-rose-400 border-rose-500/20' },
         contacted: { label: 'Đã liên hệ', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
-        confirmed: { label: 'Đã chốt giờ / Đã cọc', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+        confirmed: { label: 'Đã xác nhận lịch / Giữ chỗ', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
+        viewed:{label:'Đã xem phòng',color:'bg-blue-500/10 text-blue-400'},
         contracted: { label: 'Đã ký HĐ', color: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
         completed: { label: 'Đã hoàn tiền', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
         cancelled: { label: 'Đã hủy', color: 'bg-slate-700/50 text-slate-400 border-slate-600' }
@@ -146,6 +150,7 @@ const AdminLeads = () => {
                 </div>
             </div>
 
+            <ViewingSchedule leads={leads}/>
             {/* Filter Bar */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 {/* Tab selector */}
@@ -185,9 +190,9 @@ const AdminLeads = () => {
                         <option value="all">Tất cả trạng thái</option>
                         <option value="pending">Chờ xử lý (Pending)</option>
                         <option value="contacted">Đã liên hệ (Contacted)</option>
-                        <option value="confirmed">Đã chốt giờ / Đã cọc (Confirmed)</option>
-                        <option value="contracted">Đã ký HĐ (Contracted)</option>
-                        <option value="completed">Đã hoàn tiền (Completed)</option>
+                        <option value="confirmed">Đã xác nhận lịch / Giữ chỗ</option>
+                        <option value="viewed">Đã xem phòng</option><option value="contracted">Đã ký HĐ (Contracted)</option>
+                        <option value="completed">Đã hoàn tất</option>
                         <option value="cancelled">Đã hủy (Cancelled)</option>
                     </select>
                 </div>
@@ -309,7 +314,7 @@ const AdminLeads = () => {
                                                     <div className="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1">
                                                         <span className="text-[10px] text-slate-500 uppercase font-black tracking-wider block">Lịch hẹn</span>
                                                         <div className="font-bold text-rose-300 text-xs">{lead.appointment || lead.viewingDate || 'Sớm nhất'}</div>
-                                                        {lead.timeSlot && <div className="text-[10px] text-slate-400">{lead.timeSlot}</div>}
+                                                        {lead.timeSlot && <div className="text-[10px] text-slate-400">{slotLabel(lead.timeSlot)}</div>}
                                                     </div>
                                                 </>
                                             ) : (
@@ -375,6 +380,7 @@ const AdminLeads = () => {
                                     </div>
                                 </div>
 
+                                <BookingHistory booking={lead}/><LeadActions lead={lead} onUpdated={fetchLeads}/>
                                 {/* Actions Row */}
                                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/5">
                                     {/* Direct Contact Buttons */}
@@ -423,7 +429,7 @@ const AdminLeads = () => {
                                                     : 'bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white'
                                             }`}
                                         >
-                                            {isReservation ? 'Đã nhận cọc' : 'Đã chốt giờ xem'}
+                                            {isReservation ? 'Xác nhận giữ chỗ' : 'Đã chốt giờ xem'}
                                         </button>
 
                                         <button
@@ -445,7 +451,7 @@ const AdminLeads = () => {
                                                     : 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
                                             }`}
                                         >
-                                            Hoàn tất (Trả Cashback)
+                                            Hoàn tất xử lý
                                         </button>
 
                                         <button

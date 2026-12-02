@@ -1,0 +1,18 @@
+import express from 'express';
+import multer from 'multer';
+import protect from '../middlewares/authProtect.js';
+import * as c from '../controllers/platform.controller.js';
+const r=express.Router();
+const roles=(...allowed)=>(req,res,next)=>allowed.some(role=>req.user.role===role||(req.user.workRoles||[]).includes(role))?next():res.status(403).json({message:'Bạn không có quyền sử dụng chức năng này.'});
+const upload=multer({storage:multer.memoryStorage(),limits:{fileSize:8*1024*1024,files:10},fileFilter:(req,file,cb)=>cb(null,['image/jpeg','image/png','image/webp'].includes(file.mimetype))});
+r.use(protect);
+r.get('/publisher-profile',c.getPublisherProfile);r.put('/publisher-profile',upload.single('qr'),c.savePublisherProfile);
+r.post('/request-landlord',c.requestLandlord);
+r.get('/notifications',c.notifications);r.patch('/notifications/:id/read',c.readNotification);
+r.get('/landlord/buildings',roles('landlord'),c.getBuildings);r.post('/landlord/buildings',roles('landlord'),c.createBuilding);
+r.get('/landlord/rooms',roles('landlord'),c.ownRooms);r.post('/landlord/rooms',roles('landlord'),upload.array('images',10),c.saveListing);r.put('/landlord/rooms/:id',roles('landlord'),upload.array('images',10),c.saveListing);r.patch('/landlord/rooms/:id/withdraw',roles('landlord'),c.withdrawListing);
+r.get('/workspace/leads',roles('landlord','staff'),c.workspaceLeads);r.patch('/workspace/leads/:id',roles('landlord','staff'),c.updateWorkspaceLead);
+r.get('/admin/review',roles('admin'),c.reviewQueue);r.patch('/admin/review/:id',roles('admin'),c.reviewListing);
+r.get('/admin/users',roles('admin'),c.listUsers);r.patch('/admin/users/:id/role',roles('admin'),c.setUserRole);r.patch('/admin/leads/:id/assign',roles('admin'),c.assignLead);
+r.use((err,req,res,next)=>res.status(err.code==='LIMIT_FILE_SIZE'?413:400).json({message:err.code==='LIMIT_FILE_SIZE'?'Mỗi ảnh tối đa 8 MB.':'Tệp tải lên không hợp lệ hoặc quá 10 ảnh.'}));
+export default r;

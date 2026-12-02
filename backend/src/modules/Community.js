@@ -1,0 +1,13 @@
+import mongoose from 'mongoose';
+const {Schema}=mongoose;
+const post=new Schema({author:{type:Schema.Types.ObjectId,ref:'User',required:true,index:true},kind:{type:String,enum:['rental','seeking','roommate','discussion'],required:true},content:{type:String,required:true,maxLength:3000},city:{type:String,maxLength:100,default:''},budget:{type:Number,min:0,max:1000000000,default:null},room:{type:Schema.Types.ObjectId,ref:'Room',default:null},deleted:{type:Boolean,default:false}},{timestamps:true});
+post.index({deleted:1,_id:-1});
+const comment=new Schema({post:{type:Schema.Types.ObjectId,ref:'CommunityPost',required:true,index:true},author:{type:Schema.Types.ObjectId,ref:'User',required:true},content:{type:String,required:true,maxLength:1000},deleted:{type:Boolean,default:false}},{timestamps:true});
+const edge=new Schema({user:{type:Schema.Types.ObjectId,ref:'User',required:true},target:{type:Schema.Types.ObjectId,required:true},kind:{type:String,enum:['like','save','follow'],required:true}},{timestamps:true});
+edge.index({user:1,target:1,kind:1},{unique:true});edge.index({target:1,kind:1});
+export const CommunityPost=mongoose.model('CommunityPost',post);
+export const CommunityComment=mongoose.model('CommunityComment',comment);
+export const CommunityEdge=mongoose.model('CommunityEdge',edge);
+const report=new Schema({post:{type:Schema.Types.ObjectId,ref:'CommunityPost',required:true},user:{type:Schema.Types.ObjectId,ref:'User',required:true},reason:{type:String,required:true,maxLength:500},resolvedAt:{type:Date,default:null}},{timestamps:true});
+report.index({post:1,user:1},{unique:true});
+export const CommunityReport=mongoose.model('CommunityReport',report);

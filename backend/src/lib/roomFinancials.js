@@ -1,4 +1,5 @@
-const allowed = ['price','code','address','description','availability','roomNumber','district','status','notes','images','videoUrl','location','commissionRate','cashbackAmount','totalCommission','commissionRaw','ownerInfo'];
+import {roomDetails} from './roomDetails.js';
+const allowed = ['city','roomType','availableFrom','price','code','address','description','availability','roomNumber','district','status','notes','images','videoUrl','location','commissionRate','cashbackAmount','totalCommission','commissionRaw','ownerInfo'];
 function fail(message) { const error = new Error(message); error.status = 400; throw error; }
 function number(value, name, minimum = 0, maximum = Number.MAX_SAFE_INTEGER) {
     if (value === '' || value === null || typeof value === 'boolean' || !Number.isFinite(Number(value)) || Number(value) < minimum || Number(value) > maximum) fail(`${name} không hợp lệ`);
@@ -17,5 +18,9 @@ export function resolveRoomUpdate(input, existing) {
     update.netProfit = update.totalCommission - update.cashbackAmount;
     if (input.notes !== undefined) update.notes = (Array.isArray(input.notes) ? input.notes : String(input.notes).split('\n')).map(s=>String(s).trim()).filter(Boolean);
     if (input.contactPhone !== undefined) update.ownerInfo = { ...(existing.ownerInfo?.toObject?.() || existing.ownerInfo || {}), ...(input.ownerInfo || {}), phone: String(input.contactPhone).trim() };
+    Object.assign(update,roomDetails(input));
+    if(input.address!==undefined && input.address!==existing.address && input.locationVerified!==true) update.locationVerified=false;
+    if(input.location!==undefined && input.locationVerified!==true) update.locationVerified=false;
+    if(input.status!==undefined && input.status!==existing.status) update.availabilityCheckedAt=new Date();
     return update;
 }

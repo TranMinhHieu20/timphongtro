@@ -1,3 +1,4 @@
+import {rescheduleBooking} from '../controllers/lead.controller.js';
 import express from "express";
 import protectRoute from "../middlewares/authProtect.js";
 import isAdmin from "../middlewares/isAdmin.js";
@@ -26,6 +27,7 @@ router.get("/room-stats/:roomId", getRoomStats);
 router.post("/", protectRoute, createOrUpdateLead);
 router.get("/my-bookings", protectRoute, getMyBookings);
 router.patch("/my-bookings/:id/cancel", protectRoute, cancelMyBooking);
+router.patch('/my-bookings/:id/reschedule',protectRoute,rescheduleBooking);
 router.get("/my-lead/:roomId", protectRoute, getUserLeadForRoom);
 
 // Admin routes

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authService } from '../services/api';
+import { authService,SOCKET_URL } from '../services/api';
 import { io } from 'socket.io-client';
 
 const AuthContext = createContext();
@@ -30,9 +30,8 @@ export const AuthProvider = ({ children }) => {
     // Global Socket Connection
     useEffect(() => {
         if (user?._id) {
-            const socketUrl = import.meta.env.MODE === 'development' ? "http://localhost:3000" : window.location.origin;
-            const newSocket = io(socketUrl, {
-                query: { userId: user._id }
+            const socketUrl = SOCKET_URL;
+            const newSocket = io(socketUrl, { withCredentials: true, query: { userId: user._id }
             });
 
             setSocket(newSocket);

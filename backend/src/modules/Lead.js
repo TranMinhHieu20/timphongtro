@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const LeadSchema = new mongoose.Schema({
+    assignedTo:{type:mongoose.Schema.Types.ObjectId,ref:'User',default:null,index:true},
     userId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
@@ -73,19 +74,20 @@ const LeadSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ["pending", "contacted", "confirmed", "contracted", "completed", "cancelled"],
+        enum: ["pending", "contacted", "confirmed", "viewed", "contracted", "completed", "cancelled"],
         default: "pending"
     },
     note: {
         type: String // Khách ghi chú
     },
+    history: [{at:{type:Date,default:Date.now},actorId:{type:mongoose.Schema.Types.ObjectId,ref:'User'},actorRole:String,action:String,status:String,paymentStatus:String,note:String}],
     adminNote: {
         type: String // Admin ghi chú nội bộ
     }
 }, { timestamps: true });
 
-// TTL Index: Auto-delete data after 60 days
-LeadSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 });
+// Retain customer requests; remove any historical TTL index via maintenance.
+// Historical TTL index must be removed through the explicit maintenance script.
 
 const Lead = mongoose.model("Lead", LeadSchema);
 

@@ -1,3 +1,4 @@
+import Assistant from './Assistant';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, User, Sparkles, Loader2, Image as ImageIcon } from 'lucide-react';
@@ -9,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 const ChatBox = ({ currentUser }) => {
   const { socket } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
+  const [supportMode,setSupportMode]=useState('ai');
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [selectedImage, setSelectedImage] = useState(null);
@@ -25,7 +27,7 @@ const ChatBox = ({ currentUser }) => {
     if (socket && currentUser && currentUser.role !== 'admin') {
       const handleNewMessage = (message) => {
         setMessages(prev => [...prev, message]);
-        if (!isOpen) {
+        if (!isOpen || supportMode!=='human') {
           setUnreadCount(prev => prev + 1);
         }
       };
@@ -33,23 +35,23 @@ const ChatBox = ({ currentUser }) => {
       socket.on('newMessage', handleNewMessage);
       return () => socket.off('newMessage', handleNewMessage);
     }
-  }, [socket, currentUser, isOpen]);
+  }, [socket, currentUser, isOpen,supportMode]);
 
   // Handle global open event from Toast
   useEffect(() => {
-    const handleOpen = () => setIsOpen(true);
+    const handleOpen = () => {setSupportMode('human');setIsOpen(true);};
     window.addEventListener('openChat', handleOpen);
     return () => window.removeEventListener('openChat', handleOpen);
   }, []);
 
   // Sync open state to global for Toast suppression
   useEffect(() => {
-    window.isChatOpen = isOpen;
-  }, [isOpen]);
+    window.isChatOpen = isOpen && supportMode==='human';
+  }, [isOpen,supportMode]);
 
   // Load initial messages when opened
   useEffect(() => {
-    if (isOpen && currentUser && currentUser.role !== 'admin') {
+    if (isOpen && supportMode==='human' && currentUser && currentUser.role !== 'admin') {
       fetchMessages();
       setUnreadCount(0); // Clear unread when opened
     }
@@ -121,10 +123,10 @@ const ChatBox = ({ currentUser }) => {
             initial={{ opacity: 0, y: 20, scale: 0.9, transformOrigin: 'bottom right' }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.9 }}
-            className="fixed inset-0 sm:inset-auto sm:bottom-[72px] sm:right-4 md:right-8 w-full sm:w-[350px] md:w-[380px] h-[100dvh] sm:h-[70vh] md:h-[600px] bg-slate-900 sm:border border-white/10 sm:rounded-[2.5rem] shadow-2xl sm:shadow-[0_20px_50px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden backdrop-blur-xl z-[1001]"
+            className="support-panel fixed inset-0 sm:inset-auto sm:bottom-[72px] sm:right-4 md:right-8 w-full sm:w-[350px] md:w-[380px] h-[100dvh] sm:h-[70vh] md:h-[600px] bg-slate-900 sm:border border-white/10 sm:rounded-[2.5rem] shadow-2xl sm:shadow-[0_20px_50px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden backdrop-blur-xl z-[1001]"
           >
             {/* Header */}
-            <div className="p-6 bg-gradient-to-r from-rose-500/10 to-transparent border-b border-white/5 flex items-center justify-between">
+            <div className="support-panel-header p-6 bg-gradient-to-r from-rose-500/10 to-transparent border-b border-white/5 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-rose-500 flex items-center justify-center shadow-lg shadow-rose-500/20">
                     <Sparkles size={20} className="text-white" />
@@ -133,7 +135,7 @@ const ChatBox = ({ currentUser }) => {
                    <h3 className="text-white font-black text-sm uppercase tracking-wider">H&#x1ED7; tr&#x1EE3; 24/7</h3>
                    <div className="flex items-center gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
-                      <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest">&#x110;ang tr&#x1EF1;c tuy&#x1EBF;n</span>
+                      <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest">{supportMode==='ai'?'Trợ lý AI tự động':'Nhắn đội ngũ hỗ trợ'}</span>
                    </div>
                 </div>
               </div>
@@ -142,6 +144,8 @@ const ChatBox = ({ currentUser }) => {
               </button>
             </div>
 
+            <div className="support-tabs" role="tablist" aria-label="Hình thức hỗ trợ"><button role="tab" aria-selected={supportMode==='ai'} onClick={()=>setSupportMode('ai')}>Trợ lý AI</button><button role="tab" aria-selected={supportMode==='human'} onClick={()=>setSupportMode('human')}>Nhắn nhân viên {unreadCount>0?'('+unreadCount+')':''}</button></div>
+            <div style={{display:supportMode==='ai'?'flex':'none',flex:1,minHeight:0}} aria-hidden={supportMode!=='ai'}><Assistant embedded onHuman={()=>setSupportMode('human')}/></div>{supportMode==='human'&&<>
             {/* Messages Area */}
             <div
                 ref={scrollRef}
@@ -261,7 +265,7 @@ const ChatBox = ({ currentUser }) => {
                     </button>
                  </>
                )}
-            </form>
+            </form></> }
           </motion.div>
         )}
       </AnimatePresence>
@@ -280,7 +284,7 @@ const ChatBox = ({ currentUser }) => {
         <motion.button
           whileHover={{ scale: 1.08 }}
           whileTap={{ scale: 0.92 }}
-          onClick={() => { if (!isDragging.current) setIsOpen(!isOpen); }}
+          aria-label={isOpen?'Đóng hỗ trợ 24/7':'Mở trợ lý hỗ trợ 24/7'} onClick={() => { if (!isDragging.current) setIsOpen(!isOpen); }}
           className="w-13 h-13 md:w-16 md:h-16 rounded-full bg-rose-500 flex items-center justify-center text-white shadow-2xl shadow-rose-600/30 hover:bg-rose-600 transition-colors border-2 border-white/20 relative active:bg-rose-600"
         >
           <AnimatePresence mode='wait'>

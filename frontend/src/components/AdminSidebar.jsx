@@ -49,8 +49,7 @@ const AdminSidebar = ({ isOpen, onClose }) => {
       import.meta.env.MODE === 'development'
         ? 'http://localhost:3000'
         : window.location.origin
-    const socket = io(socketUrl, {
-      query: { userId: currentUser._id }
+    const socket = io(socketUrl, { withCredentials: true, query: { userId: currentUser._id }
     })
 
     // Cập nhật số lượng thông tin khi có lead mới hoặc trạng thái thay đổi
@@ -89,7 +88,7 @@ const AdminSidebar = ({ isOpen, onClose }) => {
   ]
 
   const sidebarContent = (
-    <div className="h-full flex flex-col bg-slate-900 border-r border-white/10 shadow-3xl">
+    <div className="admin-workspace-sidebar h-full flex flex-col bg-slate-900 border-r border-white/10 shadow-3xl">
       {/* Brand Header - PC Only */}
       <div className="h-20 flex items-center px-8 border-b border-white/5 hidden lg:flex">
         <NavLink to="/" className="flex items-center gap-3 group">

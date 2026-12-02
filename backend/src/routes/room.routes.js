@@ -1,3 +1,4 @@
+import {reportRoom,getReports,resolveReport,verifyAvailability,searchPlace} from '../controllers/discovery.controller.js';
 import express from "express";
 import { getAllRooms, getRoomById, importZaloRoom, searchRooms, importExcelRooms, updateRoomStatus, updateRoom, deleteRoom, getLiveSheet } from "../controllers/room.controller.js";
 import protectRoute from "../middlewares/authProtect.js";
@@ -20,6 +21,11 @@ router.get("/", optionalProtect, getAllRooms);
 router.get("/search", optionalProtect, searchRooms);
 router.get("/live-sheet", getLiveSheet); // Proxy route for Google Sheets
 router.get("/admin/all", protectRoute, isAdmin, getAllRooms);
+router.get('/places', searchPlace);
+router.get('/admin/reports',protectRoute,isAdmin,getReports);
+router.patch('/admin/reports/:id/resolve',protectRoute,isAdmin,resolveReport);
+router.post('/:id/report',protectRoute,reportRoom);
+router.patch('/:id/verify-availability',protectRoute,isAdmin,verifyAvailability);
 router.get("/:id", optionalProtect, getRoomById);
 
 // Import route (Admin only)

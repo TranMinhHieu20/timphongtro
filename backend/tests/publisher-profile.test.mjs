@@ -1,0 +1,5 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {profileFields,publicProfile} from '../src/lib/publisherProfile.js';
+test('profile accepts contact fields and rejects unsafe social links',()=>{const p=profileFields({displayName:' Chủ phòng ',phone:'0398935034',zalo:'0398935034',facebook:'https://facebook.com/example',isPublic:'true',role:'admin'});assert.equal(p.displayName,'Chủ phòng');assert.equal(p.role,undefined);for(const facebook of ['javascript:alert(1)','https://facebook.com.evil.test/x','https://example.test','http://facebook.com/a'])assert.throws(()=>profileFields({facebook}));assert.throws(()=>profileFields({phone:'123'}));});
+test('private profile stays private; public projection omits internal fields',()=>{assert.equal(publicProfile({phone:'0398935034',isPublic:false}),null);const p=publicProfile({isPublic:true,phone:'0398935034',email:'private',qrImage:'image'});assert.equal(p.phone,'0398935034');assert.equal(p.email,undefined);assert.equal(p.qrImage,'image');});

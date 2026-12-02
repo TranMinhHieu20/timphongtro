@@ -1,3 +1,7 @@
+import CommunityPage from './pages/CommunityPage'
+import WorkspacePage from './pages/WorkspacePage'
+import NotificationsPage from './pages/NotificationsPage'
+import PlatformNav from './components/PlatformNav'
 import React, { useState, useEffect } from 'react'
 import AppErrorBoundary from './components/AppErrorBoundary'
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
@@ -24,9 +28,10 @@ import AdminSidebar from './components/AdminSidebar'
 import SettingsModal from './components/SettingsModal'
 import ChatBox from './components/ChatBox'
 import AnnouncementBar from './components/AnnouncementBar'
-import GlobalLiveNotification from './components/GlobalLiveNotification'
+
 import ChatToast from './components/ChatToast'
 import Footer from './components/Footer'
+import NotificationCenter from './components/NotificationCenter'
 
 function RouteScroll() {
   const { pathname } = useLocation()
@@ -63,9 +68,11 @@ function AppContent() {
           onClose={() => setIsSettingsOpen(false)}
         />
 
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 py-10 md:py-16">
+        <PlatformNav/><div className="platform-shell">
           <AnimatePresence mode="wait">
             <Routes>
+              <Route path="/community" element={<CommunityPage/>}/><Route path="/workspace" element={<WorkspacePage/>}/>
+              <Route path="/notifications" element={<NotificationsPage/>}/>
               <Route
                 path="/"
                 element={
@@ -181,8 +188,8 @@ function AppContent() {
         <Footer />
 
         <ChatBox currentUser={user} />
-        <GlobalLiveNotification />
-        <ChatToast />
+        
+        <ChatToast /><NotificationCenter key={user?._id||"guest"} />
       </div>
     </Router>
   )

@@ -1,3 +1,4 @@
+import AdminRoomWorkbench from '../components/AdminRoomWorkbench';
 import React, { useState, useEffect, useRef } from 'react';
 import { roomService, SOCKET_URL } from '../services/api';
 import { Edit2, Trash2, Home, CheckCircle, XCircle, Search, Plus, MapPin, ExternalLink, Loader2, X, Video, Play } from 'lucide-react';
@@ -149,6 +150,7 @@ const AdminRooms = () => {
 
   return (
     <div className="space-y-12">
+      <AdminRoomWorkbench rooms={rooms} onUpdated={fetchRooms}/>
       {loadError && <div role="alert" className="p-4 border border-rose-400 rounded-xl">{loadError}<button onClick={fetchRooms} className="underline ml-3">Thử lại</button></div>}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="space-y-2">

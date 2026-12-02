@@ -1,7 +1,7 @@
 export const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
 export function matchesRoom(room, query) {
   if (!room || typeof room !== 'object') return false;
-  const haystack = normalize([room.address, room.district, room.description, room.displayId, ...(Array.isArray(room.amenities) ? room.amenities : [])].join(' '));
+  const haystack = normalize([room.address, room.district, room.city, room.buildingName, room.description, room.displayId, ...(Array.isArray(room.amenities) ? room.amenities : [])].join(' '));
   return normalize(query).split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
 }
 

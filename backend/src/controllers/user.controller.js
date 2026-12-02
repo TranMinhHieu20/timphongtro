@@ -1,3 +1,5 @@
+import Room from '../modules/Room.js';
+import {publicRoom,isPublished} from '../lib/platformPolicy.js';
 import User from "../modules/User.js";
 import bcrypt from "bcrypt";
 import { io } from "../server.js";
@@ -5,6 +7,8 @@ import { io } from "../server.js";
 export const toggleFavorite = async (req, res) => {
     try {
         const { roomId } = req.body;
+        const room=await Room.findById(roomId);
+        if(!room||!isPublished(room))return res.status(404).json({message:'Phòng không còn công khai.'});
         const user = await User.findById(req.user._id);
 
         const isFavorite = user.favorites.includes(roomId);
@@ -29,7 +33,7 @@ export const toggleFavorite = async (req, res) => {
 export const getFavorites = async (req, res) => {
     try {
         const user = await User.findById(req.user._id).populate('favorites');
-        res.status(200).json(user.favorites);
+        res.status(200).json((user.favorites||[]).filter(isPublished).map(room=>publicRoom(room,req.user.role==='admin')));
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

@@ -1,5 +1,7 @@
+import BookingHistory from '../components/BookingHistory';
+import RescheduleForm from '../components/RescheduleForm';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { leadService } from '../services/api';
+import { leadService,SOCKET_URL } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
@@ -51,8 +53,8 @@ const MyBookingsPage = () => {
     if (!isAuthenticated) { navigate('/login'); return; }
     fetchBookings();
     const invalidatePending = () => { ++requestVersion.current; };
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || (import.meta.env.DEV ? 'http://localhost:3000' : window.location.origin);
-    const socket = io(socketUrl, { query: { userId: user?._id } });
+    const socketUrl = SOCKET_URL;
+    const socket = io(socketUrl, { withCredentials: true, query: { userId: user?._id } });
     const refresh = () => { if (!document.hidden) fetchBookings(true); };
     socket.on('myBookingUpdated', refresh);
     socket.on('connect', refresh);
@@ -90,6 +92,7 @@ const MyBookingsPage = () => {
     pending: { label: 'Chờ xác nhận', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
     contacted: { label: 'Đã liên hệ', color: 'bg-blue-500/10 text-blue-400 border-blue-500/20' },
     confirmed: { label: 'Đã chốt giờ / Đã giữ chỗ', color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
+    viewed: {label:'Đã xem phòng',color:'bg-blue-500/10 text-blue-400'},
     contracted: { label: 'Đã ký hợp đồng', color: 'bg-purple-500/10 text-purple-400 border-purple-500/20' },
     completed: { label: 'Đã hoàn tất', color: 'bg-teal-500/10 text-teal-300 border-teal-500/20' },
     cancelled: { label: 'Đã hủy', color: 'bg-rose-500/10 text-rose-400 border-rose-500/20' }
@@ -230,7 +233,7 @@ const MyBookingsPage = () => {
                   </span>
                 </div>
 
-                <BookingProgress booking={booking} />
+                <BookingProgress booking={booking} /><BookingHistory booking={booking}/><RescheduleForm booking={booking} onUpdated={()=>fetchBookings(true)}/>
                 {/* Main Content Layout */}
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                   {/* Room Thumbnail & Basic info (col 1-5) */}
@@ -377,7 +380,7 @@ const MyBookingsPage = () => {
                   </div>
 
                   {/* Cancel button if pending or contacted */}
-                  {['pending', 'contacted', 'confirmed'].includes(booking.status) && (
+                  {['pending', 'contacted', 'confirmed','viewed'].includes(booking.status) && booking.paymentStatus!=='paid' && (
                     <button
                       onClick={() => handleCancel(booking._id)}
                       disabled={cancellingId !== null}

@@ -13,6 +13,11 @@ const api = axios.create({
 })
 
 export const roomService = {
+  report:(id,data)=>api.post('/rooms/'+id+'/report',data),
+  getReports:()=>api.get('/rooms/admin/reports'),
+  resolveReport:id=>api.patch('/rooms/admin/reports/'+id+'/resolve'),
+  verifyAvailability:id=>api.patch('/rooms/'+id+'/verify-availability'),
+  places:q=>api.get('/rooms/places',{params:{q},timeout:15000}),
   getAdmin: () => api.get("/rooms/admin/all"),
   getAll: (params) => api.get('/rooms', { params }),
   getById: (id) => api.get(`/rooms/${id}`),
@@ -33,6 +38,7 @@ export const roomService = {
 }
 
 export const leadService = {
+  reschedule:(id,data)=>api.patch('/leads/my-bookings/'+id+'/reschedule',data),
   createOrUpdate: (data, config) => api.post('/leads', data, config),
   getMyLeadForRoom: (roomId) => api.get(`/leads/my-lead/${roomId}`),
   getMyBookings: (config) => api.get('/leads/my-bookings', config),
@@ -71,3 +77,18 @@ export const authService = {
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (data) => api.post('/auth/reset-password', data)
 }
+
+export const platformService={
+ publisherProfile:()=>api.get('/platform/publisher-profile'),savePublisherProfile:data=>api.put('/platform/publisher-profile',data),
+ requestLandlord:(contact,policyVersion)=>api.post('/platform/request-landlord',{contact,policyVersion,policyAccepted:true}),
+ buildings:()=>api.get('/platform/landlord/buildings'),createBuilding:data=>api.post('/platform/landlord/buildings',data),
+ ownRooms:()=>api.get('/platform/landlord/rooms'),saveRoom:(id,data)=>id?api.put('/platform/landlord/rooms/'+id,data):api.post('/platform/landlord/rooms',data),withdrawRoom:id=>api.patch('/platform/landlord/rooms/'+id+'/withdraw'),
+ leads:()=>api.get('/platform/workspace/leads'),updateLead:(id,data)=>api.patch('/platform/workspace/leads/'+id,data),
+ reviewQueue:()=>api.get('/platform/admin/review'),review:(id,decision,note,expectedUpdatedAt)=>api.patch('/platform/admin/review/'+id,{decision,note,expectedUpdatedAt}),
+ users:()=>api.get('/platform/admin/users'),setRole:(id,role)=>api.patch('/platform/admin/users/'+id+'/role',{...(Array.isArray(role)?{workRoles:role}:{role})}),assign:(id,staffId)=>api.patch('/platform/admin/leads/'+id+'/assign',{staffId}),
+ notifications:()=>api.get('/platform/notifications'),readNotification:id=>api.patch('/platform/notifications/'+id+'/read'),
+};
+
+export const assistantService={ask:message=>api.post('/assistant',{message},{timeout:30000})};
+
+export const communityService={report:(id,reason)=>api.post("/community/posts/"+id+"/report",{reason}),reports:()=>api.get("/community/reports"),resolve:(id,decision)=>api.patch("/community/reports/"+id,{decision}),removeComment:id=>api.delete("/community/comments/"+id),posts:params=>api.get('/community/posts',{params}),create:data=>api.post('/community/posts',data),remove:id=>api.delete('/community/posts/'+id),react:(id,action,active)=>api.put('/community/posts/'+id+'/'+action,{active}),comments:(id,before)=>api.get('/community/posts/'+id+'/comments',{params:{before}}),comment:(id,content)=>api.post('/community/posts/'+id+'/comments',{content}),person:id=>api.get('/community/people/'+id),follow:(id,active)=>api.put('/community/people/'+id+'/follow',{active})};

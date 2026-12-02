@@ -4,7 +4,7 @@ import { estimateCosts } from '../services/roomCosts';
 import './rental-tools.css';
 const money = value => value.toLocaleString('vi-VN') + ' đ';
 export default function RoomCostEstimator({room}) {
-  const [fields,setFields] = useState({electricityUnits:'100',electricityRate:'',people:'1',waterRate:'',services:'',parking:'',depositMonths:''});
+  const [fields,setFields] = useState({electricityUnits:'100',electricityRate:room.fees?.electricityRate??'',people:'1',waterRate:room.fees?.waterRate??'',services:room.fees?.services??'',parking:room.fees?.parking??'',depositMonths:room.fees?.depositMonths??''});
   const result = estimateCosts(room.price, fields);
   const inputs = [
     ['electricityRate','Giá điện (đ/kWh)',100000,1],['electricityUnits','Điện dự kiến (kWh/tháng)',10000,1],

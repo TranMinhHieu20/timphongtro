@@ -1,3 +1,5 @@
+import {PublisherContact} from '../components/PublisherProfile';
+import RoomInformation from '../components/RoomInformation';
 import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { roomService, leadService, userService } from '../services/api';
@@ -333,7 +335,7 @@ const RoomDetail = () => {
             </div>
 
             <RoomMap room={room} />
-            <RoomCostEstimator key={room._id} room={room} />
+            <PublisherContact profile={room.publisherContact}/><RoomInformation room={room}/><RoomCostEstimator key={room._id} room={room} />
 
             {/* Mô tả */}
             {room.description && (
@@ -455,13 +457,13 @@ const RoomDetail = () => {
               {roomStats.hasActiveReservation && (
                 <div className="flex items-center gap-2.5 p-3.5 bg-amber-500/10 border border-amber-500/25 text-amber-300 rounded-2xl text-xs font-bold animate-pulse">
                   <ShieldCheck size={18} className="shrink-0 text-amber-400" />
-                  <span>Đang có khách giữ phòng này (ưu tiên xem trước trong 24h)</span>
+                  <span>Đang có yêu cầu giữ chỗ đã xác nhận. Hãy liên hệ để kiểm tra tình trạng mới nhất.</span>
                 </div>
               )}
               {roomStats.recentViewingsCount > 0 && (
                 <div className="flex items-center gap-2.5 p-3 bg-white/5 border border-white/10 text-slate-300 rounded-2xl text-xs font-semibold">
                   <Sparkles size={16} className="text-rose-400 shrink-0" />
-                  <span>🔥 Có <strong className="text-white">{roomStats.recentViewingsCount} khách</strong> đã hẹn xem trong tuần này</span>
+                  <span>🔥 Có <strong className="text-white">{roomStats.recentViewingsCount} yêu cầu</strong> xem phòng trong 7 ngày qua</span>
                 </div>
               )}
             </div>
@@ -531,7 +533,7 @@ const RoomDetail = () => {
                       </div>
                       <div className="text-left">
                         <div className="text-sm font-black uppercase tracking-wide">Đặt cọc giữ phòng trước</div>
-                        <div className="text-[10px] text-white/80 font-bold">Khóa phòng 24h • Hoàn 100% nếu sai mô tả</div>
+                        <div className="text-[10px] text-white/80 font-bold">Gửi yêu cầu • Chờ hỗ trợ viên xác nhận</div>
                       </div>
                     </div>
                     <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />

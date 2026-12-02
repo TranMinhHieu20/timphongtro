@@ -1,3 +1,6 @@
+import communityRouter from './routes/community.routes.js';
+import assistantRouter from './routes/assistant.routes.js'
+import platformRouter from './routes/platform.routes.js'
 import express from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
@@ -11,6 +14,8 @@ import connectDB from './lib/db.js'
 import path from 'path'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
+import jwt from 'jsonwebtoken'
+import User from './modules/User.js'
 
 const __dirname = path.resolve()
 const app = express()
@@ -27,8 +32,22 @@ export const userSockets = new Map()
 
 const onlineUsers = new Map() // userId -> count of active sockets
 
+// Guests may receive public room updates; private rooms require a verified cookie.
+io.use(async (socket, next) => {
+  try {
+    const raw = socket.handshake.headers.cookie || ''
+    const token = raw.split(';').map(s => s.trim()).find(s => s.startsWith('jwt='))?.slice(4)
+    if (token) {
+      const decoded = jwt.verify(decodeURIComponent(token), ENV.JWT_SECRET)
+      const user = await User.findById(decoded.userId).select('_id role')
+      if (user) socket.data.userId = String(user._id)
+    }
+  } catch { /* Invalid sessions never join another customer's private room. */ }
+  next()
+})
+
 io.on('connection', (socket) => {
-  const userId = socket.handshake.query.userId
+  const userId = socket.data.userId
   if (userId) {
     // Tham gia vào phòng riêng của User
     socket.join(userId)
@@ -67,6 +86,9 @@ app.use('/api/rooms', roomRouter)
 app.use('/api/leads', leadRouter)
 app.use('/api/users', userRouter)
 app.use('/api/chat', chatRouter)
+app.use('/api/platform',platformRouter)
+app.use('/api/community',communityRouter)
+app.use('/api/assistant',assistantRouter)
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, '../frontend/dist')))

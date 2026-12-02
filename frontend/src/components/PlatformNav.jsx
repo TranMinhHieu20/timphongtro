@@ -1,0 +1,3 @@
+import {Link,useLocation} from 'react-router-dom';
+import {useAuth} from '../context/AuthContext';
+export default function PlatformNav(){const {isAuthenticated,user}=useAuth();const {pathname}=useLocation();if(pathname==='/'||pathname==='/community')return null;return <nav className="platform-nav" aria-label="Điều hướng nền tảng"><Link to="/community">Cộng đồng</Link><Link to="/">Tìm chỗ ở</Link><Link to="/?type=studio">Studio</Link><Link to="/?type=mini-apartment">Căn hộ mini</Link><Link to="/?type=shared">Ở ghép</Link><Link to="/workspace">{user?.role==='admin'?'Duyệt tin & tài khoản':user?.role==='staff'?'Yêu cầu được phân công':user?.role==='landlord'?'Quản lý cho thuê':'Dành cho chủ nhà'}</Link>{isAuthenticated&&<Link to="/notifications">Thông báo</Link>}</nav>;}

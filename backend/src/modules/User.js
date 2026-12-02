@@ -17,9 +17,13 @@ const UserSchema = new mongoose.Schema({
     },
     role: {
         type: String,
-        enum: ["user", "admin"],
+        enum: ["user", "admin", "landlord", "staff"],
         default: "user"
     },
+    workRoles: {type:[String],enum:["landlord","staff"],default:[]},
+    phone: String,
+    publisherProfile:{displayName:String,phone:String,zalo:String,facebook:String,bio:String,qrImage:String,isPublic:{type:Boolean,default:false}},
+    roleRequest: {role:String,status:{type:String,enum:['none','pending','approved','rejected'],default:'none'},contact:String,submittedAt:Date,policyVersion:String,policyAcceptedAt:Date},
     favorites: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: "Room"

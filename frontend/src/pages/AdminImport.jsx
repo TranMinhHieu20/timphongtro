@@ -10,6 +10,9 @@ const AdminImport = () => {
   const [images, setImages] = useState([]);
   const [video, setVideo] = useState(null);
   const [excelFile, setExcelFile] = useState(null);
+  const [excelPreview,setExcelPreview]=useState(null);
+  const [previewing,setPreviewing]=useState(false);
+  const previewExcel=async()=>{if(!excelFile||previewing||loading)return;setPreviewing(true);setExcelPreview(null);setMessage({type:'',text:''});const f=new FormData();f.append('file',excelFile);f.append('preview','true');try{const r=await roomService.importExcel(f);setExcelPreview(r.data);}catch(e){setMessage({type:'error',text:e.response?.data?.message||'Chưa kiểm tra được file.'});}finally{setPreviewing(false);}};
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '', details: null });
 
@@ -185,7 +188,7 @@ const AdminImport = () => {
   };
 
   const handleImportExcel = async () => {
-    if (!excelFile) return;
+    if (!excelFile || !excelPreview || loading || excelPreview.results.failed>0) return;
     setLoading(true);
     setMessage({ type: '', text: '' });
 
@@ -208,6 +211,7 @@ const AdminImport = () => {
         details: results.errors 
       });
       setExcelFile(null);
+      setExcelPreview(null);
       setImages([]);
       setVideo(null);
     } catch (error) {
@@ -470,7 +474,7 @@ const AdminImport = () => {
                   <input 
                     type="file" 
                     accept=".xlsx, .xls" 
-                    onChange={(e) => setExcelFile(e.target.files[0])}
+                    disabled={loading||previewing} onChange={(e) => {setExcelFile(e.target.files[0]);setExcelPreview(null);}}
                     className="absolute inset-0 opacity-0 cursor-pointer z-10"
                   />
                   <div className={`p-10 border-2 border-dashed rounded-[2rem] transition-all ${excelFile ? 'border-emerald-500 bg-emerald-500/5' : 'border-white/10 group-hover:border-rose-500/50 group-hover:bg-rose-500/5'}`}>
@@ -550,12 +554,14 @@ const AdminImport = () => {
                       </div>
                     )}
                  </div>
-               <button 
+               <button type="button" className="preview-excel-button" disabled={!excelFile||loading||previewing} onClick={previewExcel}>{previewing?'Đang kiểm tra…':'1. Kiểm tra & xem trước Excel'}</button>
+               {excelPreview&&<section className="excel-preview"><p>{excelPreview.results.success} dòng hợp lệ · {excelPreview.results.failed} dòng lỗi. Chưa lưu dữ liệu.</p><div><table><thead><tr><th>Dòng</th><th>Mã</th><th>Địa chỉ</th><th>Giá / lỗi</th></tr></thead><tbody>{excelPreview.preview.map(r=><tr key={r.row}><td>{r.row}</td><td>{r.code}</td><td>{r.address}</td><td>{r.valid?Number(r.price).toLocaleString('vi-VN'):r.error}</td></tr>)}</tbody></table></div>{excelPreview.results.failed>0&&<p>Sửa các dòng lỗi rồi chọn lại file để tiếp tục.</p>}</section>}
+               <button
                 onClick={handleImportExcel}
-                disabled={loading || !excelFile}
+                disabled={loading || previewing || !excelFile || !excelPreview || excelPreview.results.failed>0}
                 className="w-full max-w-md bg-rose-500 hover:bg-rose-600 disabled:bg-slate-800 disabled:text-slate-600 text-white font-black py-5 rounded-[1.5rem] transition-all flex items-center justify-center gap-3 shadow-2xl shadow-rose-500/20 text-lg group"
               >
-                {loading ? <Loader2 className="animate-spin" /> : <><Plus size={22} /> Bắt đầu đẩy dữ liệu</>}
+                {loading ? <Loader2 className="animate-spin" /> : <><Plus size={22} /> 2. Xác nhận nhập dữ liệu</>}
               </button>
             </div>
           )}

@@ -25,8 +25,8 @@ export default function SearchHero({ rooms = [], loading, failed, query = '', on
   };
   return <section className="search-hero">
     <div className="hero-copy"><div className="hero-eyebrow"><span/> Phòng trọ tại Hà Nội</div>
-      <h1>Tìm phòng trọ<br/><em>vừa ý, vừa túi tiền.</em></h1>
-      <p>Chọn khu vực bạn muốn ở, xem giá và ảnh phòng.<br/>Tìm được phòng phù hợp thì đặt lịch đến xem.</p>
+      <h1>Tìm phòng vừa túi tiền,<br/><em>gần nơi bạn cần.</em></h1>
+      <p>Xem phòng đang cho thuê, so sánh chi phí và chọn lịch đến xem.</p>
       <div className="hero-search" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)) setOpen(false);}}>
         <form onSubmit={e=>{e.preventDefault();submit();}}>
           <MapPin size={21}/><div className="search-field"><label htmlFor="room-query">Bạn muốn tìm phòng ở đâu?</label><input id="room-query" value={value} placeholder="Thử “Cầu Giấy”, “ban công”…" autoComplete="off" role="combobox" aria-expanded={open} aria-controls={open?'room-suggestions':undefined} aria-autocomplete="list" aria-activedescendant={open && selected >= 0?`room-suggestion-${selected}`:undefined} onFocus={()=>setOpen(true)} onChange={e=>{setValue(e.target.value);setActive(-1);setOpen(true);}} onKeyDown={e=>{
